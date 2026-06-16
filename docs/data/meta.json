@@ -1,0 +1,156 @@
+{
+  "version": "1.91.1.54",
+  "generatedAt": "2026-06-16 15:24:00",
+  "totalEquip": 7674,
+  "slotCounts": {
+    "NECK": 730,
+    "LEFT_HAND+RIGHT_HAND": 847,
+    "LEGS": 827,
+    "BACK": 798,
+    "BELT": 697,
+    "HEAD": 913,
+    "FIRST_WEAPON": 992,
+    "SHOULDERS": 695,
+    "SECOND_WEAPON": 292,
+    "ACCESSORY": 132,
+    "CHEST": 751
+  },
+  "labels": {
+    "1068": {
+      "k": "maitrise_elem_multi",
+      "cat": "off"
+    },
+    "120": {
+      "k": "maitrise_elem",
+      "cat": "off"
+    },
+    "122": {
+      "k": "maitrise_feu",
+      "cat": "off"
+    },
+    "123": {
+      "k": "maitrise_terre",
+      "cat": "off"
+    },
+    "124": {
+      "k": "maitrise_eau",
+      "cat": "off"
+    },
+    "125": {
+      "k": "maitrise_air",
+      "cat": "off"
+    },
+    "1052": {
+      "k": "maitrise_melee",
+      "cat": "off"
+    },
+    "1053": {
+      "k": "maitrise_distance",
+      "cat": "off"
+    },
+    "1055": {
+      "k": "maitrise_berserk",
+      "cat": "off"
+    },
+    "180": {
+      "k": "maitrise_dos",
+      "cat": "off"
+    },
+    "26": {
+      "k": "maitrise_soin",
+      "cat": "off"
+    },
+    "149": {
+      "k": "maitrise_critique",
+      "cat": "off"
+    },
+    "150": {
+      "k": "coup_critique",
+      "cat": "crit"
+    },
+    "168": {
+      "k": "coup_critique_perte",
+      "cat": "crit"
+    },
+    "80": {
+      "k": "res_elem",
+      "cat": "def"
+    },
+    "82": {
+      "k": "res_feu",
+      "cat": "def"
+    },
+    "83": {
+      "k": "res_eau",
+      "cat": "def"
+    },
+    "84": {
+      "k": "res_terre",
+      "cat": "def"
+    },
+    "85": {
+      "k": "res_air",
+      "cat": "def"
+    },
+    "1069": {
+      "k": "res_elem_multi",
+      "cat": "def"
+    },
+    "988": {
+      "k": "res_critique",
+      "cat": "def"
+    },
+    "71": {
+      "k": "res_dos",
+      "cat": "def"
+    },
+    "90": {
+      "k": "res_elem_perte",
+      "cat": "def"
+    },
+    "100": {
+      "k": "res_elem_perte_nocap",
+      "cat": "def"
+    },
+    "20": {
+      "k": "pv",
+      "cat": "def"
+    },
+    "875": {
+      "k": "parade",
+      "cat": "def"
+    },
+    "876": {
+      "k": "parade_perte",
+      "cat": "def"
+    },
+    "31": {
+      "k": "pa",
+      "cat": "carac"
+    },
+    "41": {
+      "k": "pm",
+      "cat": "carac"
+    },
+    "191": {
+      "k": "pw",
+      "cat": "carac"
+    },
+    "160": {
+      "k": "portee",
+      "cat": "carac"
+    },
+    "173": {
+      "k": "tacle",
+      "cat": "carac"
+    },
+    "175": {
+      "k": "esquive",
+      "cat": "carac"
+    },
+    "171": {
+      "k": "initiative",
+      "cat": "carac"
+    }
+  }
+}

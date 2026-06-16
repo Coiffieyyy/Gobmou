@@ -1,0 +1,3 @@
+# Téléchargements bruts du CDN Ankama (15 Mo) — non nécessaires au site.
+# Le site n'utilise que docs/data/*.json (générés par tools/build_data.py).
+raw/

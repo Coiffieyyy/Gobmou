@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gobmou — Optimiseur de build Wakfu</title>
+  <link rel="icon" href="img/gobmou.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <img src="img/gobmou.png" alt="Gobmou" class="mascot">
+    <div class="header-text">
+      <h1>Gobmou</h1>
+      <p class="subtitle">Optimiseur de build Wakfu — données <span id="version">…</span></p>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Inspecteur d'item</h2>
+      <input id="search" type="text" placeholder="Tape un nom d'item, ex. Bouftou…" autocomplete="off">
+      <div id="results" class="results"></div>
+      <div id="item-detail" class="item-detail"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Contexte de build <span class="hint">(paramètres du moteur)</span></h2>
+
+      <!-- 1. Palier / largeur / rareté -->
+      <div class="ctx-grid">
+        <label>Palier (niveau du stuff)
+          <select id="palier"></select>
+        </label>
+        <label>Largeur élémentaire
+          <select id="largeur">
+            <option value="1">Mono-élément</option>
+            <option value="2">Bi-élément</option>
+            <option value="3">Tri-élément</option>
+          </select>
+        </label>
+        <label>Gamme de rareté
+          <select id="tier">
+            <option value="low">Low cost (jusqu'à Rare)</option>
+            <option value="medium">Medium (jusqu'à Mythique)</option>
+            <option value="premium" selected>Premium (jusqu'à Légendaire)</option>
+          </select>
+        </label>
+      </div>
+      <div class="cond">
+        <label class="chk"><input type="checkbox" id="allow-epic" checked> Autoriser 1 item Épique</label>
+        <label class="chk"><input type="checkbox" id="allow-relic" checked> Autoriser 1 item Relique</label>
+      </div>
+
+      <!-- items imposés / bannis -->
+      <div class="forced-block">
+        <div class="constraints-title">Items imposés &amp; bannis
+          <span class="hint">— via l'inspecteur ci-dessus, ou clic sur un item du build pour le bannir</span>
+        </div>
+        <div class="chips-row"><span class="chips-lbl">Imposés :</span><span id="forced-chips" class="chips"><span class="hint">aucun</span></span></div>
+        <div class="chips-row"><span class="chips-lbl">Bannis :</span><span id="banned-chips" class="chips"><span class="hint">aucun</span></span></div>
+      </div>
+
+      <!-- 2. Aptitudes majeures -->
+      <div class="apt-block">
+        <div class="constraints-title">Aptitudes majeures
+          <span class="hint">— 1 point max par carac · <span id="apt-counter">0 / 0</span> points</span>
+        </div>
+        <div class="apt-grid">
+          <label class="chk"><input type="checkbox" class="apt" id="apt-pa"> Point d'action <span class="hint">(+1 PA)</span></label>
+          <label class="chk"><input type="checkbox" class="apt" id="apt-pm"> Point de mouvement <span class="hint">(+1 PM)</span></label>
+          <label class="chk"><input type="checkbox" class="apt" id="apt-po"> Portée <span class="hint">(+1 PO)</span></label>
+          <label class="chk"><input type="checkbox" class="apt" id="apt-pw"> Point de wakfu <span class="hint">(+1 PW)</span></label>
+          <label class="chk"><input type="checkbox" class="apt" id="apt-res"> Résistance élémentaire <span class="hint">(+50 tous éléments)</span></label>
+        </div>
+      </div>
+
+      <!-- 3. Bonus de classe (stats de base) -->
+      <div class="apt-block">
+        <div class="constraints-title">Bonus de classe (stats de base)
+          <span class="hint">— passifs : ex. Iop +1 PM, Xelor +6 PW</span>
+        </div>
+        <div class="ctx-grid">
+          <label>Bonus PA <input id="class-pa" type="number" value="0"></label>
+          <label>Bonus PM <input id="class-pm" type="number" value="0"></label>
+          <label>Bonus PW <input id="class-pw" type="number" value="0"></label>
+          <label>Bonus Portée <input id="class-po" type="number" value="0"></label>
+        </div>
+        <div id="base-readout" class="hint" style="margin-top:8px"></div>
+      </div>
+
+      <!-- 4. Maîtrise principale -->
+      <div class="ctx-grid">
+        <label>Maîtrise principale (à maximiser)
+          <select id="principal-mastery">
+            <option value="none">Maîtrise élémentaire</option>
+            <option value="melee">Mêlée</option>
+            <option value="distance">Distance</option>
+            <option value="berserk">Berserk</option>
+            <option value="dos">Dos</option>
+            <option value="soin">Soin</option>
+          </select>
+        </label>
+      </div>
+      <div class="hint" style="margin:-6px 0 4px">Pour les maîtrises secondaires (ex. 300 de Dos), utilise les contraintes minimales ci-dessous.</div>
+
+      <!-- 5. Contraintes minimales -->
+      <div class="constraints">
+        <div class="constraints-title">Contraintes minimales <span class="hint">(0 = ignorée · totaux base + aptitudes + équipement)</span></div>
+        <div class="ctx-grid">
+          <label>Points d'action min <input id="min-pa" type="number" value="0" min="0" max="14"></label>
+          <label>Points de mouvement min <input id="min-pm" type="number" value="0" min="0" max="8"></label>
+          <label>Points de wakfu min <input id="min-pw" type="number" value="0" min="0" max="12"></label>
+          <label>Portée min <input id="min-po" type="number" value="0" min="0" max="6"></label>
+          <label>Résistance min / élément (%) <input id="min-res" type="number" value="0" min="0" max="90"></label>
+          <label>Coup critique min (%) <input id="min-crit" type="number" value="0" min="0" max="100"></label>
+          <label>Esquive min <input id="min-esquive" type="number" value="0" min="0"></label>
+          <label>Tacle min <input id="min-tacle" type="number" value="0" min="0"></label>
+          <label>Parade min <input id="min-parade" type="number" value="0" min="0"></label>
+          <label>Maîtrise Critique min <input id="min-mcrit" type="number" value="0" min="0"></label>
+          <label>Maîtrise Dos min <input id="min-mdos" type="number" value="0" min="0"></label>
+          <label>Maîtrise Mêlée min <input id="min-mmelee" type="number" value="0" min="0"></label>
+          <label>Maîtrise Distance min <input id="min-mdistance" type="number" value="0" min="0"></label>
+          <label>Maîtrise Berserk min <input id="min-mberserk" type="number" value="0" min="0"></label>
+          <label>Maîtrise Soin min <input id="min-msoin" type="number" value="0" min="0"></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Frontière efficiente</h2>
+      <div class="axis-picker">
+        <div class="constraints-title">Les 2 critères de ta frontière</div>
+        <div class="axis-picker-row">
+          <label>Axe horizontal <select id="axis-x"></select></label>
+          <span class="vs">contre</span>
+          <label>Axe vertical <select id="axis-y"></select></label>
+        </div>
+        <button id="compute" disabled>Tracer la frontière efficiente</button>
+        <div id="axis-warn" class="hint" style="margin-top:6px">Choisis les 2 critères ci-dessus pour activer le calcul.</div>
+      </div>
+      <div id="progress" class="progress" hidden>
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+        <span class="progress-label">Calcul…</span>
+      </div>
+      <div class="chart-wrap"><canvas id="frontier-chart"></canvas></div>
+      <div class="chart-caption">Chaque point est un build. <b>Plus à droite</b> = meilleur sur l'axe horizontal, <b>plus haut</b> = meilleur sur l'axe vertical. Choisis le compromis qui te convient.</div>
+      <div class="chart-legend">
+        <span class="lg lg-green">● Build le plus défensif</span>
+        <span class="lg lg-orange">● Build le plus offensif (dégâts max)</span>
+        <span class="lg lg-blue">● Meilleur équilibre dégâts / survie</span>
+        <span class="lg lg-grey">● Autres builds</span>
+        <span class="hint">— clique un point pour voir ses items</span>
+      </div>
+      <div id="build-result" class="build-result"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="js/calc.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
