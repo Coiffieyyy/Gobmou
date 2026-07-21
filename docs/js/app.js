@@ -39,70 +39,13 @@ async function boot() {
   }
 }
 
-// Peuple le menu palier et gère le budget de points d'aptitude majeure.
+// Peuple le menu palier (= filtre de niveau des items).
+// Les stats de base du perso ne sont plus déduites du palier : elles sont
+// recopiées à la main depuis la fiche en jeu (voir readPerso).
 function setupContext() {
   const sel = document.getElementById("palier");
   sel.innerHTML = PALIERS.map(p =>
     `<option value="${p}"${p === 230 ? " selected" : ""}>${p}</option>`).join("");
-
-  const aptIds = ["apt-pa", "apt-pm", "apt-po", "apt-pw", "apt-res"];
-  const num = id => +document.getElementById(id).value;
-  const chk = id => document.getElementById(id).checked;
-  const updateBaseReadout = () => {
-    const pa = BASE_STATS.pa + num("class-pa") + (chk("apt-pa") ? 1 : 0);
-    const pm = BASE_STATS.pm + num("class-pm") + (chk("apt-pm") ? 1 : 0);
-    const pw = BASE_STATS.pw + num("class-pw") + (chk("apt-pw") ? 1 : 0);
-    const po = BASE_STATS.po + num("class-po") + (chk("apt-po") ? 1 : 0);
-    const res = BASE_STATS.resElem + (chk("apt-res") ? APT_RES_PER_POINT : 0);
-    document.getElementById("base-readout").textContent =
-      `Base du personnage : ${pa} PA · ${pm} PM · ${pw} PW · ${po} Portée · ${res} résistance/élément`;
-  };
-  const refresh = () => {
-    const avail = aptPointsFor(+sel.value);
-    const used = aptIds.filter(id => document.getElementById(id).checked).length;
-    document.getElementById("apt-counter").textContent = `${used} / ${avail}`;
-    for (const id of aptIds) {
-      const el = document.getElementById(id);
-      el.disabled = !el.checked && used >= avail;     // bloque au-delà du budget
-    }
-    updateBaseReadout();
-  };
-  for (const id of ["class-pa", "class-pm", "class-pw", "class-po"])
-    document.getElementById(id).addEventListener("input", updateBaseReadout);
-
-  // menus des 2 axes de la frontière (vides par défaut -> bouton désactivé)
-  const opts = '<option value="">— Choisir —</option>'
-    + AXIS_ORDER.map(k => `<option value="${k}">${AXES[k].label}</option>`).join("");
-  const ax = document.getElementById("axis-x"), ay = document.getElementById("axis-y");
-  ax.innerHTML = opts; ay.innerHTML = opts;
-  const computeBtn = document.getElementById("compute");
-  const warn = document.getElementById("axis-warn");
-  const updateComputeBtn = () => {
-    const x = ax.value, y = ay.value;
-    const msg = (!x || !y) ? "Choisis les 2 critères ci-dessus pour activer le calcul."
-      : x === y ? "Choisis deux critères différents." : "";
-    computeBtn.disabled = !!msg;
-    warn.textContent = msg;
-    warn.style.display = msg ? "" : "none";
-  };
-  for (const el of [ax, ay])
-    el.addEventListener("change", () => {
-      updateComputeBtn();
-      if (!computeBtn.disabled && FRONTIER.length) computeFrontier();
-    });
-  updateComputeBtn();
-  sel.addEventListener("change", () => {
-    const avail = aptPointsFor(+sel.value);
-    let used = aptIds.filter(id => document.getElementById(id).checked).length;
-    for (const id of aptIds) {                          // décoche l'excédent si on baisse le palier
-      if (used <= avail) break;
-      const el = document.getElementById(id);
-      if (el.checked) { el.checked = false; used--; }
-    }
-    refresh();
-  });
-  for (const id of aptIds) document.getElementById(id).addEventListener("change", refresh);
-  refresh();
 }
 
 // Décode la liste fx d'un item en stats lisibles via meta.labels.
@@ -245,12 +188,25 @@ function renderChips() {
 
 // ---- Frontière efficiente ----
 
-// Bases du personnage (constantes Wakfu). On part de 100 de résistance élém.
-const BASE_STATS = { pa: 6, pm: 3, po: 0, pw: 6, resElem: 100 };
-const APT_RES_PER_POINT = 50;                         // Résistance élém. majeure
 const PALIERS = [20, 35, 50, 65, 80, 95, 110, 125, 140, 155, 170, 185, 200, 215, 230, 245];
-const APT_THRESHOLDS = [35, 80, 125, 170, 215];       // niveaux où on gagne 1 point majeur
-const aptPointsFor = palier => APT_THRESHOLDS.filter(t => t <= palier).length;
+
+// Fiche de personnage saisie à la main (recopie de la fiche en jeu, SANS stuff).
+// Remplace l'ancien calcul "base standard + bonus de classe + aptitudes majeures" :
+// le joueur connaît ses vraies stats, inutile de les reconstituer.
+function readPerso() {
+  const n = id => +document.getElementById(id).value || 0;
+  const res = { feu: n("p-rfeu"), eau: n("p-reau"), terre: n("p-rterre"), air: n("p-rair") };
+  return {
+    pv: n("p-pv"), pa: n("p-pa"), pm: n("p-pm"), pw: n("p-pw"), po: n("p-po"),
+    res,
+    resElem: (res.feu + res.eau + res.terre + res.air) / 4,   // modèle EHP = moyenne 4 élém.
+    mast: { feu: n("p-mfeu"), eau: n("p-meau"), terre: n("p-mterre"), air: n("p-mair") },
+    di: n("p-di"), crit: n("p-crit"), parade: n("p-parade"),
+    esquive: n("p-esquive"), tacle: n("p-tacle"),
+    mcrit: n("p-mcrit"), mdos: n("p-mdos"), mmelee: n("p-mmelee"),
+    mdistance: n("p-mdistance"), msoin: n("p-msoin"), mberserk: n("p-mberserk"),
+  };
+}
 
 function readContext() {
   const num = id => +document.getElementById(id).value;
@@ -260,18 +216,7 @@ function readContext() {
   const principal = document.getElementById("principal-mastery").value;
   if (principal !== "none") conditions.add(principal);   // une seule maîtrise principale
 
-  const apt = {
-    pa: chk("apt-pa") ? 1 : 0, pm: chk("apt-pm") ? 1 : 0, po: chk("apt-po") ? 1 : 0,
-    pw: chk("apt-pw") ? 1 : 0, res: chk("apt-res") ? 1 : 0,
-  };
-  // base = standard Wakfu + bonus de classe (passifs) + aptitudes majeures
-  const base = {
-    pa: BASE_STATS.pa + num("class-pa") + apt.pa,
-    pm: BASE_STATS.pm + num("class-pm") + apt.pm,
-    po: BASE_STATS.po + num("class-po") + apt.po,
-    pw: BASE_STATS.pw + num("class-pw") + apt.pw,
-    resElem: BASE_STATS.resElem + apt.res * APT_RES_PER_POINT,
-  };
+  const base = readPerso();
   const palier = num("palier");
 
   // items imposés regroupés par slot (pour l'assemblage)
@@ -280,12 +225,12 @@ function readContext() {
 
   return {
     B: num("largeur"), niveau: palier, lvmax: palier, palier,
-    di: 0, pvBonusPct: 0, coeffParade: 1,           // multiplicateurs uniformes (sans effet sur le classement)
-    conditions, apt, base, baseResElem: base.resElem,
+    // di et %CC viennent maintenant de la fiche ; %PV est déjà inclus dans les PV saisis.
+    di: base.di, pvBonusPct: 0, coeffParade: 0.8,    // coeffBloc=0.8 (dégâts subis si blocage)
+    conditions, base, basePv: base.pv, baseResElem: base.resElem,
     tier: document.getElementById("tier").value,
     allowEpic: chk("allow-epic"), allowRelic: chk("allow-relic"),
-    axisX: document.getElementById("axis-x").value,
-    axisY: document.getElementById("axis-y").value,
+    axisX: "survie", axisY: "em",          // frontière fixe : EHP (horizontal) × EM (vertical)
     _forcedBySlot: forcedBySlot,
     cons: {
       pa: num("min-pa"), pm: num("min-pm"), pw: num("min-pw"), po: num("min-po"),
@@ -442,14 +387,19 @@ function constraintTargets(ctx) {
   need("pa", c.pa, b.pa); need("pm", c.pm, b.pm);
   need("pw", c.pw, b.pw); need("po", c.po, b.po);
   if (c.resPct > 0) {
-    const target = WakfuCalc.brutFromPct(c.resPct) - b.resElem; // brut équipement requis/élément
-    if (target > 1e-9) { T.feu = target; T.eau = target; T.terre = target; T.air = target; }
+    // cible en brut PAR ÉLÉMENT : la fiche donne une base propre à chaque élément
+    const brut = WakfuCalc.brutFromPct(c.resPct);
+    for (const k of ["feu", "eau", "terre", "air"]) {
+      const target = brut - b.res[k];
+      if (target > 1e-9) T[k] = target;
+    }
   }
-  // contraintes "gear-only" (stats perso ignorées -> base 0)
-  need("crit", c.crit, 0); need("esquive", c.esquive, 0); need("tacle", c.tacle, 0);
-  need("parade", c.parade, 0); need("mcrit", c.mcrit, 0); need("mdos", c.mdos, 0);
-  need("mmelee", c.mmelee, 0); need("mdistance", c.mdistance, 0);
-  need("mberserk", c.mberserk, 0); need("msoin", c.msoin, 0);
+  // le reste se déduit aussi de la fiche (avant : base 0, stats perso ignorées)
+  need("crit", c.crit, b.crit); need("esquive", c.esquive, b.esquive);
+  need("tacle", c.tacle, b.tacle); need("parade", c.parade, b.parade);
+  need("mcrit", c.mcrit, b.mcrit); need("mdos", c.mdos, b.mdos);
+  need("mmelee", c.mmelee, b.mmelee); need("mdistance", c.mdistance, b.mdistance);
+  need("mberserk", c.mberserk, b.mberserk); need("msoin", c.msoin, b.msoin);
   return T;
 }
 
@@ -504,34 +454,34 @@ function assembleConstrained(bySlot, baseScore, T, ctx) {
   return best ? { items: best, hardFeasible: true } : { items: effort || items, hardFeasible: false };
 }
 
-// Registre des axes sélectionnables pour la frontière.
+// Les DEUX axes de la frontière (fixes) : puissance offensive vs tankyness,
+// les deux indicateurs de synthèse de WakfuCalc.
 //  raw(it,ctx,c)      = contribution additive par item (direction du greedy)
 //  buildValue(b,ctx)  = valeur réelle de l'axe pour un build complet (plot/affichage)
 //  valFmt(v)          = formatage de la valeur affichée
+//
+// NB : le greedy a besoin d'un score ADDITIF par item, or EM et EHP sont tous
+// deux non-linéaires (produit de facteurs / conversion brut→%). On garde donc
+// des proxys additifs monotones pour la DIRECTION de recherche, et on évalue
+// l'EM / l'EHP exacts sur le build assemblé (vx / vy) pour le tracé et le Pareto.
 const AXES = {
-  degats:   { label: "Dégâts (global)", raw: (it, ctx, c) => c.elemMasterySum / ctx.B + c.flatMastery + c.critMastery * (c.critPct / 100 || 0), buildValue: b => b.ax.degats.dmg, valFmt: v => "×" + v.toFixed(1) },
-  survie:   { label: "Survie (PV effectifs)", raw: (it, ctx, c) => survivalScore(c), buildValue: b => b.ax.survie.ehp, valFmt: v => fmt(v) + " PV eff." },
-  elem:     { label: "Maîtrise élémentaire", raw: (it, ctx, c) => c.elemMasterySum, buildValue: (b, ctx) => sumElem(b, ctx), valFmt: v => fmt(v) },
-  pv:       { label: "Points de vie", raw: (it, ctx, c) => c.hp, buildValue: b => b.ax.survie.pv, valFmt: v => fmt(v) },
-  res:      { label: "Résistance moyenne (%)", raw: (it, ctx, c) => c.resBrutSum, buildValue: b => b.ax.survie.resPct, valFmt: v => v.toFixed(1) + " %" },
-  melee:    { label: "Maîtrise Mêlée", ids: [1052] },
-  distance: { label: "Maîtrise Distance", ids: [1053] },
-  berserk:  { label: "Maîtrise Berserk", ids: [1055] },
-  dos:      { label: "Maîtrise Dos", ids: [180] },
-  soin:     { label: "Maîtrise Soin", ids: [26] },
-  crit:     { label: "Maîtrise Critique", ids: [149] },
-  critpct:  { label: "Coup critique (%)", ids: [150], neg: [168], valFmt: v => fmt(v) + " %" },
-  esquive:  { label: "Esquive", ids: [175] },
-  tacle:    { label: "Tacle", ids: [173] },
-  parade:   { label: "Parade", ids: [875], neg: [876] },
+  survie: {
+    label: "EHP (PV effectifs)",
+    raw: (it, ctx, c) => survivalScore(c),                 // proxy : PV + rési + parade
+    buildValue: b => b.ax.survie.ehp,
+    valFmt: v => fmt(v) + " EHP",
+  },
+  em: {
+    label: "EM (Effective Masteries)",
+    raw: (it, ctx, c) => {
+      const w = ctx._emRef;
+      const m = c.elemMasterySum / ctx.B + c.flatMastery;
+      return w ? m * w.wM + c.critMastery * w.wMcrit + c.critPct * w.wCritPct : m;
+    },
+    buildValue: b => b.ax.em.emMoy,                        // EM moyennes (pondérées par le %CC)
+    valFmt: v => fmt(Math.round(v)) + " EM",
+  },
 };
-const AXIS_ORDER = ["degats", "survie", "elem", "pv", "res", "melee", "distance", "berserk", "dos", "soin", "crit", "critpct", "esquive", "tacle", "parade"];
-
-function sumElem(build, ctx) {
-  let s = 0;
-  for (const it of build.items) s += WakfuCalc.itemContribution(it, ctx).elemMasterySum;
-  return s / ctx.B;
-}
 function axisRaw(axis, it, ctx, c) {
   if (axis.raw) return axis.raw(it, ctx, c);
   let t = 0;
@@ -549,10 +499,38 @@ function axisValue(axis, build, ctx) {
 }
 function axisFmt(axis, v) { return axis.valFmt ? axis.valFmt(v) : fmt(v); }
 
+// L'EM n'est pas additive : en développant (di=0, stasis=100),
+//   EM moy = M + %CC × (0.25·M + 1.25·M.crit + 25)
+// donc le poids d'1 point de %CC dépend de la maîtrise TOTALE du build, pas de
+// l'item. On linéarise autour d'un build de référence (le "maîtrise max" obtenu
+// en prenant le meilleur item de chaque slot) pour obtenir des poids constants,
+// donc un score par item additif utilisable par le greedy. Le Pareto final, lui,
+// est calculé sur l'EM exacte du build assemblé.
+function emReference(bySlot, ctx) {
+  const p = WakfuCalc.personaContribution(ctx);   // le perso nu compte aussi
+  let M = p.elemMasterySum / ctx.B + p.flatMastery, Mcrit = p.critMastery, cc = p.critPct;
+  for (const s in bySlot) {
+    let best = null, bestM = -Infinity;
+    for (const it of bySlot[s]) {
+      const c = WakfuCalc.itemContribution(it, ctx);
+      const m = c.elemMasterySum / ctx.B + c.flatMastery;
+      if (m > bestM) { bestM = m; best = c; }
+    }
+    if (best) { M += bestM; Mcrit += best.critMastery; cc += best.critPct; }
+  }
+  cc = Math.max(0, Math.min(1, cc / 100));
+  return {
+    wM: 1 + 0.25 * cc,                            // poids d'1 pt de maîtrise
+    wMcrit: 1.25 * cc,                            // poids d'1 pt de maîtrise critique
+    wCritPct: (0.25 * M + 1.25 * Mcrit + 25) / 100, // poids d'1 pt de % CC
+  };
+}
+
 async function generateFrontier(ctx, n = 30, onProgress = null) {
   const bySlot = poolBySlot(ctx);
   const T = constraintTargets(ctx);
   const X = AXES[ctx.axisX], Y = AXES[ctx.axisY];
+  ctx._emRef = emReference(bySlot, ctx);         // linéarisation de l'EM (voir emReference)
   // pré-calcul : scores normalisés par slot + contributions aux contraintes (_c)
   for (const s in bySlot) {
     let maxD = 1e-9, maxS = 1e-9;
@@ -641,14 +619,14 @@ function buildStatSheet(b, ctx) {
       + `<span class="hint">${pct.toFixed(1)} %</span></span></div>`;
   };
 
+  const p = ctx.base;                          // fiche de personnage (sans stuff)
   const elemMast = sum([120, 122, 123, 124, 125, 1068]);
   const resGen = sum([80]);  // résistance "tous éléments" -> répartie sur les 4
-  const br = ctx.base.resElem;                 // base par élément (100 + aptitude)
-  const resFeu = br + sum([82]) + resGen, resEau = br + sum([83]) + resGen;
-  const resTerre = br + sum([84]) + resGen, resAir = br + sum([85]) + resGen;
+  const resFeu = p.res.feu + sum([82]) + resGen, resEau = p.res.eau + sum([83]) + resGen;
+  const resTerre = p.res.terre + sum([84]) + resGen, resAir = p.res.air + sum([85]) + resGen;
   const resMulti = sum([1069]); // résistance multi-éléments réassignable (exception)
-  const crit = sum([150]) - sum([168]);
-  const parade = sum([875]) - sum([876]);
+  const crit = p.crit + sum([150]) - sum([168]);
+  const parade = p.parade + sum([875]) - sum([876]);
 
   // Totaux caractéristiques principales (base perso + aptitudes majeures + équipement).
   const tot = n => `<b class="sv pos">${fmt(n)}</b>`;
@@ -679,26 +657,26 @@ function buildStatSheet(b, ctx) {
       ${resRow("Résistance Air", resAir, "el-air")}
     </div>
 
-    <div class="sheet-sec-title">Combat <span class="hint">(apport équipement)</span></div>
+    <div class="sheet-sec-title">Combat <span class="hint">(fiche + équipement)</span></div>
     <div class="sheet-grid">
       ${row("Dommages infligés", v(ctx.di, " %"))}
       ${row("Coup critique", v(crit, " %"))}
-      ${row("Parade", v(parade) + ` <span class="hint">(${survie.paradePct.toFixed(1)} %)</span>`)}
-      ${row("Tacle", v(sum([173])))}
-      ${row("Esquive", v(sum([175])))}
-      ${row("Initiative", v(sum([171])))}
+      ${row("Parade", v(parade, " %") + ` <span class="hint">(bloc ${survie.paradePct.toFixed(0)} %)</span>`)}
+      ${row("Tacle", v(p.tacle + sum([173])))}
+      ${row("Esquive", v(p.esquive + sum([175])))}
+      ${row("Initiative", v(sum([171])) + ` <span class="hint">(équipement)</span>`)}
     </div>
 
-    <div class="sheet-sec-title">Secondaire <span class="hint">(apport équipement)</span></div>
+    <div class="sheet-sec-title">Secondaire <span class="hint">(fiche + équipement)</span></div>
     <div class="sheet-grid">
-      ${row("Maîtrise Critique", v(sum([149])))}
-      ${row("Résistance Critique", v(sum([988])))}
-      ${row("Maîtrise Dos", v(sum([180])))}
-      ${row("Résistance Dos", v(sum([71])))}
-      ${row("Maîtrise Mêlée", v(sum([1052])))}
-      ${row("Maîtrise Distance", v(sum([1053])))}
-      ${row("Maîtrise Berserk", v(sum([1055])))}
-      ${row("Maîtrise Soin", v(sum([26])))}
+      ${row("Maîtrise Critique", v(p.mcrit + sum([149])))}
+      ${row("Résistance Critique", v(sum([988])) + ` <span class="hint">(équipement)</span>`)}
+      ${row("Maîtrise Dos", v(p.mdos + sum([180])))}
+      ${row("Résistance Dos", v(sum([71])) + ` <span class="hint">(équipement)</span>`)}
+      ${row("Maîtrise Mêlée", v(p.mmelee + sum([1052])))}
+      ${row("Maîtrise Distance", v(p.mdistance + sum([1053])))}
+      ${row("Maîtrise Berserk", v(p.mberserk + sum([1055])))}
+      ${row("Maîtrise Soin", v(p.msoin + sum([26])))}
     </div>
   </div>`;
 }
@@ -721,19 +699,19 @@ function constraintReport(build, ctx) {
   add("Portée", c.po, b.po + sum([160]), "", true);
   if (c.resPct > 0) {
     const gen = sum([80]);
-    for (const [name, id] of [["Feu", 82], ["Eau", 83], ["Terre", 84], ["Air", 85]])
-      add("Résistance " + name, c.resPct, WakfuCalc.brutToPct(b.resElem + sum([id]) + gen), " %");
+    for (const [name, id, k] of [["Feu", 82, "feu"], ["Eau", 83, "eau"], ["Terre", 84, "terre"], ["Air", 85, "air"]])
+      add("Résistance " + name, c.resPct, WakfuCalc.brutToPct(b.res[k] + sum([id]) + gen), " %");
   }
-  add("Coup critique", c.crit, sum([150]) - sum([168]), " %");
-  add("Esquive", c.esquive, sum([175]));
-  add("Tacle", c.tacle, sum([173]));
-  add("Parade", c.parade, sum([875]) - sum([876]));
-  add("Maîtrise Critique", c.mcrit, sum([149]));
-  add("Maîtrise Dos", c.mdos, sum([180]));
-  add("Maîtrise Mêlée", c.mmelee, sum([1052]));
-  add("Maîtrise Distance", c.mdistance, sum([1053]));
-  add("Maîtrise Berserk", c.mberserk, sum([1055]));
-  add("Maîtrise Soin", c.msoin, sum([26]));
+  add("Coup critique", c.crit, b.crit + sum([150]) - sum([168]), " %");
+  add("Esquive", c.esquive, b.esquive + sum([175]));
+  add("Tacle", c.tacle, b.tacle + sum([173]));
+  add("Parade", c.parade, b.parade + sum([875]) - sum([876]), " %");
+  add("Maîtrise Critique", c.mcrit, b.mcrit + sum([149]));
+  add("Maîtrise Dos", c.mdos, b.mdos + sum([180]));
+  add("Maîtrise Mêlée", c.mmelee, b.mmelee + sum([1052]));
+  add("Maîtrise Distance", c.mdistance, b.mdistance + sum([1053]));
+  add("Maîtrise Berserk", c.mberserk, b.mberserk + sum([1055]));
+  add("Maîtrise Soin", c.msoin, b.msoin + sum([26]));
   return rep;
 }
 

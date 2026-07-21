@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gobmou — Optimiseur de build Wakfu</title>
   <link rel="icon" href="img/gobmou.png">
-  <link rel="stylesheet" href="css/style.css">
+  <!-- ?v= : cache-buster. À incrémenter à chaque modif de css/js, sinon le
+       navigateur ressert l'ancienne version depuis son cache. -->
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <header>
@@ -61,32 +63,68 @@
         <div class="chips-row"><span class="chips-lbl">Bannis :</span><span id="banned-chips" class="chips"><span class="hint">aucun</span></span></div>
       </div>
 
-      <!-- 2. Aptitudes majeures -->
+      <!-- 2. Fiche de personnage (recopiée du jeu) -->
       <div class="apt-block">
-        <div class="constraints-title">Aptitudes majeures
-          <span class="hint">— 1 point max par carac · <span id="apt-counter">0 / 0</span> points</span>
+        <div class="constraints-title">Fiche de personnage
+          <span class="hint">— recopie ta fiche EN JEU, <b>sans équipement</b> (aptitudes déjà réparties). L'optimiseur ajoute le stuff par-dessus.</span>
         </div>
-        <div class="apt-grid">
-          <label class="chk"><input type="checkbox" class="apt" id="apt-pa"> Point d'action <span class="hint">(+1 PA)</span></label>
-          <label class="chk"><input type="checkbox" class="apt" id="apt-pm"> Point de mouvement <span class="hint">(+1 PM)</span></label>
-          <label class="chk"><input type="checkbox" class="apt" id="apt-po"> Portée <span class="hint">(+1 PO)</span></label>
-          <label class="chk"><input type="checkbox" class="apt" id="apt-pw"> Point de wakfu <span class="hint">(+1 PW)</span></label>
-          <label class="chk"><input type="checkbox" class="apt" id="apt-res"> Résistance élémentaire <span class="hint">(+50 tous éléments)</span></label>
-        </div>
-      </div>
 
-      <!-- 3. Bonus de classe (stats de base) -->
-      <div class="apt-block">
-        <div class="constraints-title">Bonus de classe (stats de base)
-          <span class="hint">— passifs : ex. Iop +1 PM, Xelor +6 PW</span>
+        <div class="psheet">
+          <div class="ps-bar">
+            <label><span class="el-pv">❤️ PV</span><input id="p-pv" type="number" value="1745" min="1"></label>
+            <label><span class="el-pa">⭐ PA</span><input id="p-pa" type="number" value="6" min="0"></label>
+            <label><span class="el-pm">🏃 PM</span><input id="p-pm" type="number" value="4" min="0"></label>
+            <label><span class="el-pw">Ⓦ PW</span><input id="p-pw" type="number" value="6" min="0"></label>
+          </div>
+
+          <div class="ps-title">Maîtrises et Résistances</div>
+          <div class="ps-elems">
+            <div class="ps-el"><div class="ps-el-h el-feu">🔥 Feu</div>
+              <label>Maîtrise <input id="p-mfeu" type="number" value="0"></label>
+              <label>Résistance <span class="hint">(brute)</span> <input id="p-rfeu" type="number" value="0"></label></div>
+            <div class="ps-el"><div class="ps-el-h el-eau">💧 Eau</div>
+              <label>Maîtrise <input id="p-meau" type="number" value="0"></label>
+              <label>Résistance <span class="hint">(brute)</span> <input id="p-reau" type="number" value="0"></label></div>
+            <div class="ps-el"><div class="ps-el-h el-terre">🌿 Terre</div>
+              <label>Maîtrise <input id="p-mterre" type="number" value="0"></label>
+              <label>Résistance <span class="hint">(brute)</span> <input id="p-rterre" type="number" value="0"></label></div>
+            <div class="ps-el"><div class="ps-el-h el-air">🌀 Air</div>
+              <label>Maîtrise <input id="p-mair" type="number" value="0"></label>
+              <label>Résistance <span class="hint">(brute)</span> <input id="p-rair" type="number" value="0"></label></div>
+          </div>
+          <div class="hint ps-note">Le jeu affiche la résistance sous la forme <code>0% (0)</code> : saisis la valeur <b>entre parenthèses</b> (la brute), pas le pourcentage.</div>
+
+          <div class="ps-title">Combat</div>
+          <div class="ps-grid">
+            <label>🗡️ Dommages infligés <span class="u">%</span><input id="p-di" type="number" value="15"></label>
+            <label class="off">💗 Soins réalisés <span class="u">%</span><input id="p-sr" type="number" value="-30"></label>
+            <label>💥 Coup critique <span class="u">%</span><input id="p-crit" type="number" value="3"></label>
+            <label>🛡️ Parade <span class="u">%</span><input id="p-parade" type="number" value="0"></label>
+            <label class="off">⚡ Initiative <input id="p-init" type="number" value="0"></label>
+            <label>👁️ Portée <input id="p-po" type="number" value="0"></label>
+            <label>🌬️ Esquive <input id="p-esquive" type="number" value="0"></label>
+            <label>✋ Tacle <input id="p-tacle" type="number" value="0"></label>
+            <label class="off">📖 Sagesse <input id="p-sagesse" type="number" value="30"></label>
+            <label class="off">🍀 Prospection <input id="p-prospe" type="number" value="30"></label>
+            <label class="off">💫 Volonté <input id="p-volonte" type="number" value="0"></label>
+          </div>
+
+          <div class="ps-title">Secondaire</div>
+          <div class="ps-grid">
+            <label>💥 Maîtrise Critique <input id="p-mcrit" type="number" value="0"></label>
+            <label class="off">🛡️ Résistance Critique <input id="p-rcrit" type="number" value="0"></label>
+            <label>🔪 Maîtrise Dos <input id="p-mdos" type="number" value="0"></label>
+            <label class="off">🛡️ Résistance Dos <input id="p-rdos" type="number" value="0"></label>
+            <label>⚔️ Maîtrise Mêlée <input id="p-mmelee" type="number" value="0"></label>
+            <label class="off">💚 Armure donnée <span class="u">%</span><input id="p-armd" type="number" value="0"></label>
+            <label>🏹 Maîtrise Distance <input id="p-mdistance" type="number" value="0"></label>
+            <label class="off">💚 Armure reçue <span class="u">%</span><input id="p-armr" type="number" value="0"></label>
+            <label>💗 Maîtrise Soin <input id="p-msoin" type="number" value="0"></label>
+            <label class="off">☀️ Dommages indirects <span class="u">%</span><input id="p-dmgind" type="number" value="0"></label>
+            <label>😡 Maîtrise Berserk <input id="p-mberserk" type="number" value="0"></label>
+          </div>
+          <div class="hint ps-note">Les champs <span class="off-key">grisés</span> sont là pour que tu recopies ta fiche sans chercher : ils ne sont pas utilisés par l'optimiseur (EM × EHP).</div>
         </div>
-        <div class="ctx-grid">
-          <label>Bonus PA <input id="class-pa" type="number" value="0"></label>
-          <label>Bonus PM <input id="class-pm" type="number" value="0"></label>
-          <label>Bonus PW <input id="class-pw" type="number" value="0"></label>
-          <label>Bonus Portée <input id="class-po" type="number" value="0"></label>
-        </div>
-        <div id="base-readout" class="hint" style="margin-top:8px"></div>
       </div>
 
       <!-- 4. Maîtrise principale -->
@@ -106,7 +144,7 @@
 
       <!-- 5. Contraintes minimales -->
       <div class="constraints">
-        <div class="constraints-title">Contraintes minimales <span class="hint">(0 = ignorée · totaux base + aptitudes + équipement)</span></div>
+        <div class="constraints-title">Contraintes minimales <span class="hint">(0 = ignorée · totaux fiche de personnage + équipement)</span></div>
         <div class="ctx-grid">
           <label>Points d'action min <input id="min-pa" type="number" value="0" min="0" max="14"></label>
           <label>Points de mouvement min <input id="min-pm" type="number" value="0" min="0" max="8"></label>
@@ -130,25 +168,25 @@
     <section class="panel">
       <h2>Frontière efficiente</h2>
       <div class="axis-picker">
-        <div class="constraints-title">Les 2 critères de ta frontière</div>
-        <div class="axis-picker-row">
-          <label>Axe horizontal <select id="axis-x"></select></label>
-          <span class="vs">contre</span>
-          <label>Axe vertical <select id="axis-y"></select></label>
+        <div class="constraints-title">EM (puissance) contre EHP (tankyness)</div>
+        <div class="hint" style="margin-bottom:8px">
+          <b>EM</b> (Effective Masteries) = la somme de maîtrises que tu aurais si ton % CC
+          et tes % Dommages Infligés étaient convertis en maîtrises.
+          <b>EHP</b> (Effective Hit Points) = tes PV une fois ta résistance et ta parade
+          converties en PV. Les deux indicateurs de synthèse de WakfuCalc.
         </div>
-        <button id="compute" disabled>Tracer la frontière efficiente</button>
-        <div id="axis-warn" class="hint" style="margin-top:6px">Choisis les 2 critères ci-dessus pour activer le calcul.</div>
+        <button id="compute">Tracer la frontière efficiente</button>
       </div>
       <div id="progress" class="progress" hidden>
         <div class="progress-bar"><div class="progress-fill"></div></div>
         <span class="progress-label">Calcul…</span>
       </div>
       <div class="chart-wrap"><canvas id="frontier-chart"></canvas></div>
-      <div class="chart-caption">Chaque point est un build. <b>Plus à droite</b> = meilleur sur l'axe horizontal, <b>plus haut</b> = meilleur sur l'axe vertical. Choisis le compromis qui te convient.</div>
+      <div class="chart-caption">Chaque point est un build. <b>Plus à droite</b> = plus tanky (EHP), <b>plus haut</b> = plus puissant (EM). Choisis le compromis qui te convient.</div>
       <div class="chart-legend">
-        <span class="lg lg-green">● Build le plus défensif</span>
-        <span class="lg lg-orange">● Build le plus offensif (dégâts max)</span>
-        <span class="lg lg-blue">● Meilleur équilibre dégâts / survie</span>
+        <span class="lg lg-green">● Build le plus tanky (EHP max)</span>
+        <span class="lg lg-orange">● Build le plus puissant (EM max)</span>
+        <span class="lg lg-blue">● Meilleur équilibre EM / EHP</span>
         <span class="lg lg-grey">● Autres builds</span>
         <span class="hint">— clique un point pour voir ses items</span>
       </div>
@@ -157,7 +195,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="js/calc.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/calc.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>
